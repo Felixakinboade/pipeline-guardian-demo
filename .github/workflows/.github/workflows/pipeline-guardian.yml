@@ -1,0 +1,37 @@
+name: Pipeline Guardian CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+
+    env:
+      API_URL: ${{ secrets.PG_API_URL }}   # ✅ your secret injected here
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run vulnerability scan
+        run: |
+          pip install pip-audit
+          pip-audit -f json -o results.json
+
+      - name: Send results to API
+        run: |
+          curl -X POST $API_URL/results \
+            -H "Content-Type: application/json" \
+            --data-binary @results.json
